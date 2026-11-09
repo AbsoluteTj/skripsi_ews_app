@@ -1,0 +1,19 @@
+-- Active: 1794092129251@@127.0.0.1@3306@db_ews_akademik
+# --- Web Framework & UI ---
+streamlit>=1.30.0
+
+# --- Data Processing & Analysis ---
+pandas>=2.0.0
+numpy>=1.24.0
+
+# --- Machine Learning Engine ---
+scikit-learn>=1.3.0
+joblib>=1.3.0
+
+# --- Database & ORM (MySQL XAMPP) ---
+sqlalchemy>=2.0.0
+pymysql>=1.1.0
+cryptography>=41.0.0
+
+# --- Interactive Data Visualization ---
+plotly>=5.18.0

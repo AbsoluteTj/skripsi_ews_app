@@ -1,0 +1,47 @@
+{
+  "BIND": {
+    "mean_kognitif": 74.75,
+    "mean_psikomotorik": 74.77,
+    "mean_afektif": 80.03
+  },
+  "BING": {
+    "mean_kognitif": 75.13,
+    "mean_psikomotorik": 75.43,
+    "mean_afektif": 80.45
+  },
+  "MAT": {
+    "mean_kognitif": 70.6,
+    "mean_psikomotorik": 70.38,
+    "mean_afektif": 79.97
+  },
+  "PA": {
+    "mean_kognitif": 75.17,
+    "mean_psikomotorik": 75.11,
+    "mean_afektif": 80.2
+  },
+  "PES": {
+    "mean_kognitif": 75.19,
+    "mean_psikomotorik": 75.11,
+    "mean_afektif": 79.52
+  },
+  "PKN": {
+    "mean_kognitif": 74.06,
+    "mean_psikomotorik": 74.05,
+    "mean_afektif": 80.04
+  },
+  "PM1": {
+    "mean_kognitif": 71.39,
+    "mean_psikomotorik": 71.49,
+    "mean_afektif": 79.95
+  },
+  "PM2": {
+    "mean_kognitif": 72.01,
+    "mean_psikomotorik": 71.5,
+    "mean_afektif": 80.31
+  },
+  "PM3": {
+    "mean_kognitif": 71.92,
+    "mean_psikomotorik": 71.6,
+    "mean_afektif": 79.8
+  }
+}
