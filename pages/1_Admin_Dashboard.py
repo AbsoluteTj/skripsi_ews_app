@@ -212,6 +212,37 @@ with tab1:
                             conn.rollback()
                             st.error(f"Gagal menambahkan pengguna: {e}")
 
+    # Modal Dialog Konfirmasi Hapus Pengguna (UC01)
+    @st.dialog("Konfirmasi Hapus Pengguna")
+    def confirm_delete_user_dialog(uid: str, uname: str, nama: str):
+        st.warning(
+            f"Tindakan ini permanen. Akun pengguna **{nama}** (`{uname}`) beserta relasi hak akses perannya "
+            f"(USER_ROLES) akan dihapus secara permanen."
+        )
+        confirm_input = st.text_input("Ketik 'HAPUS' untuk mengonfirmasi penghapusan:", key="confirm_del_user")
+        col_cdu1, col_cdu2 = st.columns(2)
+        with col_cdu1:
+            btn_exec_del = st.button(
+                "Konfirmasi Hapus Pengguna",
+                type="primary",
+                use_container_width=True,
+                disabled=(confirm_input.strip() != "HAPUS"),
+            )
+            if btn_exec_del:
+                with engine.connect() as conn:
+                    try:
+                        conn.execute(text("DELETE FROM USER_ROLES WHERE id_user = :id"), {"id": uid})
+                        conn.execute(text("DELETE FROM USERS WHERE id_user = :id"), {"id": uid})
+                        conn.commit()
+                        st.success(f"Pengguna '{uname}' berhasil dihapus.")
+                        st.rerun()
+                    except Exception as e:
+                        conn.rollback()
+                        st.error(f"Gagal menghapus pengguna: {e}")
+        with col_cdu2:
+            if st.button("Batal", use_container_width=True, key="cancel_del_user"):
+                st.rerun()
+
     with c_edit:
         with st.expander("Edit Pengguna / Reset Password"):
             if not users_df.empty:
@@ -268,6 +299,11 @@ with tab1:
                         except Exception as e:
                             conn.rollback()
                             st.error(f"Gagal memperbarui pengguna: {e}")
+
+                st.divider()
+                st.caption("Tindakan Berisiko: Hapus akun pengguna ini secara permanen.")
+                if st.button("Hapus User", type="secondary", use_container_width=True, key="btn_open_del_user"):
+                    confirm_delete_user_dialog(target_uid, sel_row["username"], sel_row["nama_lengkap"])
 
 
 # TAB 2: Dynamic RBAC Management (UC02)
@@ -486,6 +522,36 @@ with tab3:
             mapel_df = pd.read_sql(text("SELECT id_mapel, kode_mapel, nama_mapel, kategori FROM MATA_PELAJARAN ORDER BY kode_mapel"), conn)
         st.dataframe(mapel_df, use_container_width=True)
 
+        # Modal Dialog Konfirmasi Hapus Mapel (UC04)
+        @st.dialog("Konfirmasi Hapus Mapel")
+        def confirm_delete_mapel_dialog(mid: str, mkode: str, mnama: str):
+            st.warning(
+                f"Tindakan ini permanen. Mata pelajaran **{mnama}** (`{mkode}`) beserta penugasan pengajaran "
+                f"terkait akan dihapus dari sistem."
+            )
+            confirm_input = st.text_input("Ketik 'HAPUS' untuk mengonfirmasi penghapusan:", key="confirm_del_mapel")
+            col_cdm1, col_cdm2 = st.columns(2)
+            with col_cdm1:
+                btn_exec_del = st.button(
+                    "Konfirmasi Hapus Mapel",
+                    type="primary",
+                    use_container_width=True,
+                    disabled=(confirm_input.strip() != "HAPUS"),
+                )
+                if btn_exec_del:
+                    with engine.connect() as conn:
+                        try:
+                            conn.execute(text("DELETE FROM MATA_PELAJARAN WHERE id_mapel = :id"), {"id": mid})
+                            conn.commit()
+                            st.success(f"Mata pelajaran '{mnama}' berhasil dihapus.")
+                            st.rerun()
+                        except Exception as e:
+                            conn.rollback()
+                            st.error(f"Gagal menghapus mata pelajaran: {e}")
+            with col_cdm2:
+                if st.button("Batal", use_container_width=True, key="cancel_del_mapel"):
+                    st.rerun()
+
         col_m_add, col_m_edit = st.columns(2)
         with col_m_add:
             with st.expander("Tambah Mata Pelajaran"):
@@ -540,6 +606,11 @@ with tab3:
                                 conn.rollback()
                                 st.error(f"Gagal memperbarui mapel: {e}")
 
+                    st.divider()
+                    st.caption("Tindakan Berisiko: Hapus mata pelajaran ini secara permanen.")
+                    if st.button("Hapus Mapel", type="secondary", use_container_width=True, key="btn_open_del_mapel"):
+                        confirm_delete_mapel_dialog(target_mid, cur_m["kode_mapel"], cur_m["nama_mapel"])
+
     with t3_kelas:
         st.markdown("#### Pengelolaan Rombongan Belajar / Kelas (UC05)")
         with engine.connect() as conn:
@@ -568,6 +639,36 @@ with tab3:
             guru_opts = {f"{g.nama_lengkap}": g.id_user for g in gurus}
 
         st.dataframe(kelas_df, use_container_width=True)
+
+        # Modal Dialog Konfirmasi Hapus Kelas (UC05)
+        @st.dialog("Konfirmasi Hapus Kelas")
+        def confirm_delete_kelas_dialog(kid: str, knama: str, kta: str):
+            st.warning(
+                f"Tindakan ini permanen. Rombel kelas **{knama}** ({kta}) beserta relasi plotting siswa "
+                f"dan penugasan guru terkait akan dihapus secara cascading."
+            )
+            confirm_input = st.text_input("Ketik 'HAPUS' untuk mengonfirmasi penghapusan:", key="confirm_del_kelas")
+            col_cdk1, col_cdk2 = st.columns(2)
+            with col_cdk1:
+                btn_exec_del = st.button(
+                    "Konfirmasi Hapus Kelas",
+                    type="primary",
+                    use_container_width=True,
+                    disabled=(confirm_input.strip() != "HAPUS"),
+                )
+                if btn_exec_del:
+                    with engine.connect() as conn:
+                        try:
+                            conn.execute(text("DELETE FROM KELAS WHERE id_kelas = :id"), {"id": kid})
+                            conn.commit()
+                            st.success(f"Kelas '{knama}' berhasil dihapus.")
+                            st.rerun()
+                        except Exception as e:
+                            conn.rollback()
+                            st.error(f"Gagal menghapus kelas: {e}")
+            with col_cdk2:
+                if st.button("Batal", use_container_width=True, key="cancel_del_kelas"):
+                    st.rerun()
 
         col_k_add, col_k_edit = st.columns(2)
         with col_k_add:
@@ -626,6 +727,11 @@ with tab3:
                             except Exception as e:
                                 conn.rollback()
                                 st.error(f"Gagal memperbarui kelas: {e}")
+
+                    st.divider()
+                    st.caption("Tindakan Berisiko: Hapus rombel kelas ini secara permanen.")
+                    if st.button("Hapus Kelas", type="secondary", use_container_width=True, key="btn_open_del_kelas"):
+                        confirm_delete_kelas_dialog(target_kid, cur_k["nama_kelas"], cur_k["tahun_ajaran"])
 
 
 # TAB 4: Plotting & Penugasan (UC06 & UC07)
@@ -698,6 +804,36 @@ with tab4:
             c_filter = conn.execute(text("SELECT id_kelas, nama_kelas, tingkat FROM KELAS ORDER BY tingkat, nama_kelas")).fetchall()
             c_dict = {f"{c.nama_kelas} (Tingkat {c.tingkat})": c.id_kelas for c in c_filter}
 
+        # Modal Dialog Konfirmasi Hapus Plotting Siswa (UC07)
+        @st.dialog("Konfirmasi Keluarkan Siswa dari Kelas")
+        def confirm_delete_plotting_dialog(sk_id: str, student_info: str, class_name: str):
+            st.warning(
+                f"Tindakan ini akan mengeluarkan siswa **{student_info}** dari rombel kelas **{class_name}**. "
+                f"Catatan penempatan rombel (SISWA_KELAS) akan dihapus."
+            )
+            confirm_input = st.text_input("Ketik 'HAPUS' untuk mengonfirmasi pengeluaran siswa:", key="confirm_del_sk")
+            col_cdsk1, col_cdsk2 = st.columns(2)
+            with col_cdsk1:
+                btn_exec_del = st.button(
+                    "Konfirmasi Keluarkan Siswa",
+                    type="primary",
+                    use_container_width=True,
+                    disabled=(confirm_input.strip() != "HAPUS"),
+                )
+                if btn_exec_del:
+                    with engine.connect() as conn:
+                        try:
+                            conn.execute(text("DELETE FROM SISWA_KELAS WHERE id_siswa_kelas = :id"), {"id": sk_id})
+                            conn.commit()
+                            st.success(f"Siswa '{student_info}' berhasil dikeluarkan dari kelas.")
+                            st.rerun()
+                        except Exception as e:
+                            conn.rollback()
+                            st.error(f"Gagal mengeluarkan siswa dari kelas: {e}")
+            with col_cdsk2:
+                if st.button("Batal", use_container_width=True, key="cancel_del_sk"):
+                    st.rerun()
+
         if c_dict:
             sel_filter_k = st.selectbox("Filter Kelas", options=list(c_dict.keys()), key="filter_sk_kelas")
             with engine.connect() as conn:
@@ -757,7 +893,7 @@ with tab4:
                         st.info("Seluruh siswa telah terplotting di kelas ini.")
 
             with col_sk_stat:
-                with st.expander("Ubah Status Siswa di Kelas"):
+                with st.expander("Ubah Status / Keluarkan Siswa di Kelas"):
                     if not sk_df.empty:
                         sk_options = {f"{r['kode_siswa']} - {r['nama_siswa']} ({r['status']})": r["id_siswa_kelas"] for _, r in sk_df.iterrows()}
                         sel_sk_item = st.selectbox("Pilih Siswa", options=list(sk_options.keys()))
@@ -776,6 +912,11 @@ with tab4:
                                 except Exception as e:
                                     conn.rollback()
                                     st.error(f"Gagal memperbarui status: {e}")
+
+                        st.divider()
+                        st.caption("Tindakan Berisiko: Hapus plotting siswa dari rombel kelas ini.")
+                        if st.button("Hapus Plotting / Keluarkan Siswa", type="secondary", use_container_width=True, key="btn_open_del_sk"):
+                            confirm_delete_plotting_dialog(target_sk_id, sel_sk_item, sel_filter_k)
 
 
 # ==============================================================================

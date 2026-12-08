@@ -107,6 +107,13 @@ def train_and_save_artifacts(combined_df, mapel_data, models_dir):
 def ingest_to_database(testing_df, testing_mapel_data):
     with engine.connect() as conn:
         try:
+            print("Membersihkan data transaksi nilai harian, afektif, dan log EWS lama...")
+            conn.execute(text("DELETE FROM DETAIL_EWS"))
+            conn.execute(text("DELETE FROM LOG_EWS"))
+            conn.execute(text("DELETE FROM NILAI_HARIAN"))
+            conn.execute(text("DELETE FROM NILAI_AFEKTIF_SUMATIF"))
+            conn.commit()
+
             wali_row = conn.execute(text("SELECT id_user FROM USERS WHERE username = 'wali'")).fetchone()
             wali_id = wali_row[0] if wali_row else None
 

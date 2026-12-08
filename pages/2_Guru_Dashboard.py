@@ -155,8 +155,8 @@ tab1, tab2, tab3 = st.tabs(["Input Nilai Harian (UC09)", "Input Nilai Afektif Su
 
 # TAB 1: Input Nilai Harian Kognitif & Psikomotorik (UC09)
 with tab1:
-    st.subheader("Input Spreadsheet Nilai Harian P1 - P8 (UC09)")
-    st.caption("Edit langsung nilai Pengetahuan (K_P1..P8) dan Keterampilan (P_P1..P8) pada tabel interaktif di bawah.")
+    st.subheader("Input Spreadsheet Nilai Harian (UC09)")
+    st.caption("Edit langsung nilai aspek pengetahuan dan Keterampilan pada tabel interaktif di bawah.")
 
     with engine.connect() as conn:
         students = conn.execute(
@@ -408,7 +408,12 @@ with tab3:
     m3.metric("Underperform (Risiko)", int(n_under), delta=f"{n_under} siswa", delta_color="inverse", help="Siswa berisiko ketertinggalan akademik")
     m4.metric("Outperform (Unggul)", int(n_out), delta=f"{n_out} siswa", delta_color="normal", help="Siswa dengan performa melampaui rata-rata kelas")
 
-    st.markdown("#### Tabel Hasil Evaluasi EWS Siswa")
+    # Pemisahan Tampilan Siswa Terisolasi & Normal EWS
+    tab_terisolasi, tab_normal = st.tabs([
+        "Siswa Terisolasi / Perlu Perhatian",
+        "Siswa Normal",
+    ])
+
     column_config_analytics = {
         "Kode Siswa": st.column_config.TextColumn("Kode Siswa", help="Kode unik identitas siswa"),
         "Nama Siswa": st.column_config.TextColumn("Nama Siswa", help="Nama lengkap siswa"),
@@ -419,7 +424,6 @@ with tab3:
         "Status EWS": st.column_config.TextColumn("Status EWS", help="Status Early Warning System: Normal, Underperform, atau Outperform"),
         "Domain Pemicu": st.column_config.TextColumn("Domain Pemicu", help="Domain penyebab utama anomali: Kognitif, Psikomotorik, Afektif, atau Multi-Domain"),
     }
-    st.dataframe(analytics_df, column_config=column_config_analytics, use_container_width=True, hide_index=True)
 
     # Modal Dialog Detail Deviasi Holistik 9 Mapel (UC14)
     @st.dialog("Matriks Deviasi Holistik 9 Mapel & Master Rekomendasi EWS", width="large")
@@ -459,14 +463,47 @@ with tab3:
         else:
             st.info(f"**Rekomendasi Pemeliharaan Belajar:**\n\n{data['saran']}")
 
-    st.markdown("#### Inspeksi Detail Deviasi & Master Rekomendasi")
-    col_sel, col_btn = st.columns([3, 1])
-    with col_sel:
-        inspect_label = st.selectbox("Pilih Siswa untuk Diinspeksi", options=list(student_details.keys()), key="sel_inspect_stu")
-    with col_btn:
-        st.write("")
-        st.write("")
-        if st.button("Buka Pop-Up Detail", use_container_width=True, type="primary"):
-            if inspect_label:
-                show_detail_dialog(student_details[inspect_label])
+    with tab_terisolasi:
+        st.markdown("#### Daftar Siswa Terisolasi / Perlu Perhatian EWS")
+        st.caption("Khusus siswa dengan status Anomali (Anomaly Score >= 0.50, kategori Underperform & Outperform).")
+        isolated_df = analytics_df[analytics_df["Status EWS"] != "Normal"]
+
+        if isolated_df.empty:
+            st.success("Tidak ada siswa terisolasi / anomali. Seluruh siswa berada dalam rentang wajar normal.")
+        else:
+            st.dataframe(isolated_df, column_config=column_config_analytics, use_container_width=True, hide_index=True)
+
+            st.markdown("##### Inspeksi Deviasi & Rekomendasi Siswa Terisolasi")
+            isolated_opts = {k: v for k, v in student_details.items() if v["status"] != "Normal"}
+            col_sel_iso, col_btn_iso = st.columns([3, 1])
+            with col_sel_iso:
+                inspect_iso_label = st.selectbox("Pilih Siswa Terisolasi", options=list(isolated_opts.keys()), key="sel_inspect_iso")
+            with col_btn_iso:
+                st.write("")
+                st.write("")
+                if st.button("Buka Pop-Up Detail", use_container_width=True, type="primary", key="btn_open_popup_iso"):
+                    if inspect_iso_label:
+                        show_detail_dialog(isolated_opts[inspect_iso_label])
+
+    with tab_normal:
+        st.markdown("#### Daftar Siswa Normal EWS")
+        st.caption("Siswa dengan capaian performa dalam rentang wajar (Anomaly Score < 0.50).")
+        normal_df = analytics_df[analytics_df["Status EWS"] == "Normal"]
+
+        if normal_df.empty:
+            st.info("Seluruh siswa pada rombel ini terdeteksi mengalami anomali performa.")
+        else:
+            st.dataframe(normal_df, column_config=column_config_analytics, use_container_width=True, hide_index=True)
+
+            st.markdown("##### Inspeksi Detail Siswa Normal")
+            normal_opts = {k: v for k, v in student_details.items() if v["status"] == "Normal"}
+            col_sel_norm, col_btn_norm = st.columns([3, 1])
+            with col_sel_norm:
+                inspect_norm_label = st.selectbox("Pilih Siswa Normal", options=list(normal_opts.keys()), key="sel_inspect_norm")
+            with col_btn_norm:
+                st.write("")
+                st.write("")
+                if st.button("Buka Pop-Up Detail", use_container_width=True, key="btn_open_popup_norm"):
+                    if inspect_norm_label:
+                        show_detail_dialog(normal_opts[inspect_norm_label])
 

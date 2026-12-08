@@ -107,6 +107,12 @@ def main():
         st.session_state["logged_in"] = False
         st.session_state["user"] = None
 
+    logo_path = os.path.join(ROOT_DIR, "assets", "logo.png")
+    if os.path.exists(logo_path):
+        c_left, c_mid, c_right = st.columns([1, 1, 1])
+        with c_mid:
+            st.image(logo_path, use_container_width=True)
+
     st.markdown(
         """
         <div class="brand-header">
